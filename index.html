@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MP4 → GIF Konvertor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #f8f9ff;
+        }
+
+        .drop-zone:hover {
+            border-color: #764ba2;
+            background-color: #f0f2ff;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #764ba2;
+            background-color: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .drop-zone-text {
+            color: #667eea;
+            font-size: 1.2em;
+            font-weight: 500;
+        }
+
+        .drop-zone-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .video-preview {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        video {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .options {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+
+        .option-group {
+            margin-bottom: 20px;
+        }
+
+        .option-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .quality-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .quality-option {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .quality-option input[type="radio"] {
+            display: none;
+        }
+
+        .quality-option label {
+            display: block;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-weight: normal;
+        }
+
+        .quality-option input[type="radio"]:checked + label {
+            border-color: #667eea;
+            background-color: #667eea;
+            color: white;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .convert-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .convert-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .convert-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background-color: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .result-container {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .result-gif {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .download-button {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: transform 0.3s ease;
+        }
+
+        .download-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .error-message {
+            background-color: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        .info-message {
+            background-color: #e7f3ff;
+            color: #0066cc;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 MP4 → GIF Konvertor</h1>
+        
+        <div id="dropZone" class="drop-zone">
+            <div class="drop-zone-icon">📹</div>
+            <div class="drop-zone-text">
+                Přetáhněte MP4 video sem<br>
+                <small>nebo klikněte pro výběr</small>
+            </div>
+            <input type="file" id="fileInput" accept="video/mp4" style="display: none;">
+        </div>
+
+        <div id="videoPreview" class="video-preview hidden">
+            <video id="videoElement" controls></video>
+        </div>
+
+        <div id="optionsSection" class="options hidden">
+            <div class="option-group">
+                <label>Kvalita GIFu:</label>
+                <div class="quality-options">
+                    <div class="quality-option">
+                        <input type="radio" id="small" name="quality" value="small" checked>
+                        <label for="small">
+                            Malý<br>
+                            <small>240px, 8fps, ~0.5-2MB</small>
+                        </label>
+                    </div>
+                    <div class="quality-option">
+                        <input type="radio" id="medium" name="quality" value="medium">
+                        <label for="medium">
+                            Střední<br>
+                            <small>320px, 10fps, ~1-5MB</small>
+                        </label>
+                    </div>
+                    <div class="quality-option">
+                        <input type="radio" id="large" name="quality" value="large">
+                        <label for="large">
+                            Velký<br>
+                            <small>480px, 12fps, ~3-10MB</small>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="option-group">
+                <label for="watermarkText">Text v rohu (volitelné):</label>
+                <input type="text" id="watermarkText" class="text-input" placeholder="např. váš podpis nebo logo">
+            </div>
+
+            <button id="convertButton" class="convert-button">Vytvořit GIF</button>
+        </div>
+
+        <div id="progressContainer" class="progress-container hidden">
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill">0%</div>
+            </div>
+            <div class="info-message">
+                Konverze může trvat několik sekund až minut podle velikosti videa...
+            </div>
+        </div>
+
+        <div id="errorContainer" class="hidden"></div>
+
+        <div id="resultContainer" class="result-container hidden">
+            <h3>Váš GIF je připraven! 🎉</h3>
+            <img id="resultGif" class="result-gif" alt="Výsledný GIF">
+            <br>
+            <a id="downloadLink" class="download-button" download="converted.gif">⬇ Stáhnout GIF</a>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+    <script>
+        const { createFFmpeg, fetchFile } = FFmpeg;
+        const ffmpeg = createFFmpeg({ 
+            log: false,
+            corePath: 'https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js',
+            mainName: 'main'
+        });
+
+        let videoFile = null;
+
+        // Prvky DOM
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const videoPreview = document.getElementById('videoPreview');
+        const videoElement = document.getElementById('videoElement');
+        const optionsSection = document.getElementById('optionsSection');
+        const convertButton = document.getElementById('convertButton');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const errorContainer = document.getElementById('errorContainer');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultGif = document.getElementById('resultGif');
+        const downloadLink = document.getElementById('downloadLink');
+
+        // Nastavení kvality - AGRESIVNÍ OPTIMALIZACE
+        const qualitySettings = {
+            small: { 
+                width: 240,  // menší rozlišení
+                fps: 8,      // nižší FPS
+                colors: 32,  // mnohem méně barev
+                lossy: 200   // lossy komprese
+            },
+            medium: { 
+                width: 320, 
+                fps: 10,
+                colors: 64,
+                lossy: 80
+            },
+            large: { 
+                width: 480, 
+                fps: 12,
+                colors: 128,
+                lossy: 30
+            }
+        };
+
+        // Drag and drop
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'video/mp4') {
+                handleFile(files[0]);
+            } else {
+                showError('Prosím vyberte MP4 video soubor.');
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (file.type !== 'video/mp4') {
+                showError('Prosím vyberte MP4 video soubor.');
+                return;
+            }
+
+            // Kontrola velikosti (max 100MB)
+            if (file.size > 100 * 1024 * 1024) {
+                showError('Video je příliš velké. Maximum je 100MB.');
+                return;
+            }
+
+            videoFile = file;
+            const url = URL.createObjectURL(file);
+            videoElement.src = url;
+            
+            dropZone.classList.add('hidden');
+            videoPreview.classList.remove('hidden');
+            optionsSection.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+        }
+
+        convertButton.addEventListener('click', async () => {
+            if (!videoFile) return;
+
+            convertButton.disabled = true;
+            progressContainer.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+
+            try {
+                // Načtení ffmpeg pokud ještě není
+                if (!ffmpeg.isLoaded()) {
+                    updateProgress(10, 'Načítání konvertoru...');
+                    await ffmpeg.load();
+                }
+
+                // Získání nastavení
+                const quality = document.querySelector('input[name="quality"]:checked').value;
+                const { width, fps } = qualitySettings[quality];
+                const watermark = document.getElementById('watermarkText').value.trim();
+
+                // Načtení videa
+                updateProgress(20, 'Načítání videa...');
+                ffmpeg.FS('writeFile', 'input.mp4', await fetchFile(videoFile));
+
+                // Základní parametry pro konverzi
+                let ffmpegArgs = [
+                    '-i', 'input.mp4',
+                    '-vf', `fps=${fps},scale=${width}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
+                    '-loop', '0',
+                    'output.gif'
+                ];
+
+                // Přidání textu pokud je zadán
+                if (watermark) {
+                    // Upravíme filter pro text
+                    ffmpegArgs[3] = `fps=${fps},scale=${width}:-1:flags=lanczos,drawtext=text='${watermark.replace(/'/g, "\\''")}':fontsize=16:fontcolor=white:shadowcolor=black:shadowx=1:shadowy=1:x=w-tw-10:y=h-th-10,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`;
+                }
+
+                ffmpegArgs.push('output.gif');
+
+                // Spuštění konverze
+                updateProgress(30, 'Konvertuji video...');
+                
+                // Simulace progress (ffmpeg.wasm neposkytuje real progress)
+                let progress = 30;
+                const progressInterval = setInterval(() => {
+                    if (progress < 90) {
+                        progress += Math.random() * 10;
+                        updateProgress(Math.min(progress, 90), 'Konvertuji video...');
+                    }
+                }, 500);
+
+                await ffmpeg.run(...ffmpegArgs);
+                
+                clearInterval(progressInterval);
+                updateProgress(95, 'Dokončuji...');
+
+                // Získání výsledku
+                const data = ffmpeg.FS('readFile', 'output.gif');
+                const blob = new Blob([data.buffer], { type: 'image/gif' });
+                const url = URL.createObjectURL(blob);
+
+                // Zobrazení výsledku
+                resultGif.src = url;
+                downloadLink.href = url;
+                
+                updateProgress(100, 'Hotovo!');
+                
+                setTimeout(() => {
+                    progressContainer.classList.add('hidden');
+                    resultContainer.classList.remove('hidden');
+                }, 500);
+
+                // Vyčištění
+                ffmpeg.FS('unlink', 'input.mp4');
+                ffmpeg.FS('unlink', 'output.gif');
+
+            } catch (error) {
+                console.error('Chyba při konverzi:', error);
+                showError('Nastala chyba při konverzi videa. Zkuste to prosím znovu s jiným videem.');
+            } finally {
+                convertButton.disabled = false;
+            }
+        });
+
+        function updateProgress(percent, message = '') {
+            progressFill.style.width = percent + '%';
+            progressFill.textContent = percent + '%' + (message ? ' - ' + message : '');
+        }
+
+        function showError(message) {
+            errorContainer.innerHTML = `<div class="error-message">${message}</div>`;
+            errorContainer.classList.remove('hidden');
+            progressContainer.classList.add('hidden');
+        }
+
+        // Informace pro uživatele při načítání
+        window.addEventListener('load', () => {
+            console.log('MP4 to GIF converter loaded');
+        });
+    </script>
+</body>
+</html>
