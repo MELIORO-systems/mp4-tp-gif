@@ -320,7 +320,8 @@
         const { createFFmpeg, fetchFile } = FFmpeg;
         const ffmpeg = createFFmpeg({ 
             log: false,
-            corePath: 'https://unpkg.com/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js'
+            corePath: 'https://unpkg.com/@ffmpeg/core-st@0.11.1/dist/ffmpeg-core.js',
+            mainName: 'main'
         });
 
         let videoFile = null;
@@ -426,15 +427,15 @@
                 // Základní parametry pro konverzi
                 let ffmpegArgs = [
                     '-i', 'input.mp4',
-                    '-vf', `fps=${fps},scale=${width}:-1:flags=lanczos`,
-                    '-c:v', 'gif',
-                    '-f', 'gif'
+                    '-vf', `fps=${fps},scale=${width}:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`,
+                    '-loop', '0',
+                    'output.gif'
                 ];
 
                 // Přidání textu pokud je zadán
                 if (watermark) {
-                    // Jednoduchý text overlay (bez fontů kvůli WASM omezením)
-                    ffmpegArgs[3] = `fps=${fps},scale=${width}:-1:flags=lanczos,drawtext=text='${watermark}':x=w-tw-10:y=h-th-10:fontsize=16:fontcolor=white:shadowcolor=black:shadowx=1:shadowy=1`;
+                    // Upravíme filter pro text
+                    ffmpegArgs[3] = `fps=${fps},scale=${width}:-1:flags=lanczos,drawtext=text='${watermark.replace(/'/g, "\\''")}':fontsize=16:fontcolor=white:shadowcolor=black:shadowx=1:shadowy=1:x=w-tw-10:y=h-th-10,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse`;
                 }
 
                 ffmpegArgs.push('output.gif');
